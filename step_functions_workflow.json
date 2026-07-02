@@ -1,0 +1,95 @@
+{
+  "Comment": "Fraud Detection Decision Workflow",
+  "StartAt": "EvaluateFraudScore",
+  "States": {
+    "EvaluateFraudScore": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.fraud_score",
+          "NumericGreaterThan": 0.85,
+          "Next": "BlockTransaction"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.fraud_score",
+              "NumericGreaterThanEquals": 0.6
+            },
+            {
+              "Variable": "$.fraud_score",
+              "NumericLessThanEquals": 0.85
+            }
+          ],
+          "Next": "FlagForReview"
+        }
+      ],
+      "Default": "ApproveTransaction"
+    },
+    "BlockTransaction": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "SendFraudAlert",
+          "States": {
+            "SendFraudAlert": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::sns:publish",
+              "Parameters": {
+                "TopicArn": "arn:aws:sns:ca-central-1:397572991099:fraud-alerts:838d785c-9be3-49ac-ba59-8a56e26c84bb",
+                "Message.$": "States.Format('FRAUD BLOCKED: {} | User {} | Score {}', $.transaction_id, $.user_id, $.fraud_score)",
+                "Subject": "Fraud Alert - Transaction Blocked"
+              },
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "WriteToBlockList",
+          "States": {
+            "WriteToBlockList": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::dynamodb:putItem",
+              "Parameters": {
+                "TableName": "BlockedTransactions",
+                "Item": {
+                  "transaction_id": {
+                    "S.$": "$.transaction_id"
+                  },
+                  "timestamp": {
+                    "S.$": "$.timestamp"
+                  },
+                  "user_id": {
+                    "S.$": "$.user_id"
+                  },
+                  "rule_version": {
+                    "S.$": "$.rule_version"
+                  }
+                }
+              },
+              "End": true
+            }
+          }
+        }
+      ],
+      "Next": "Done"
+    },
+    "FlagForReview": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sqs:sendMessage",
+      "Parameters": {
+        "QueueUrl": "https://sqs.ca-central-1.amazonaws.com/397572991099/fraud-manual-review",
+        "MessageBody.$": "States.JsonToString($)"
+      },
+      "Next": "Done"
+    },
+    "ApproveTransaction": {
+      "Type": "Pass",
+      "Result": "APPROVED",
+      "Next": "Done"
+    },
+    "Done": {
+      "Type": "Succeed"
+    }
+  }
+}
