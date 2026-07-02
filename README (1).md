@@ -3,13 +3,13 @@ Near-Real-Time Fraud Detection Pipeline for Financial Transactions
 This repository contains my AWS Data Engineering Portfolio
 
 Project 2:
-A near real time fraud detection pipeline built using AWS streaming and machine learning technologies. The pipeline ingests, enriches, scores, and audits financial transactions to enable sub 30 second fraud detection, automated decisioning, and 7-year regulatory compliant data storage.
+A near real time fraud detection pipeline built using AWS streaming and machine learning technologies. The pipeline ingests, enriches, scores, and audits financial transactions to enable sub 30 second fraud detection, automated decisioning and 7-year regulatory compliant data storage.
 
 Objective:
 Build a near real-time fraud detection pipeline leveraging AWS services to:
 
 Detect potentially fraudulent transactions and route decisions in under 30 seconds
-	•	MSK ingests ~1,000 transactions/minute via a Python producer with IAM authentication
+	•	MSK ingests 1,000 transactions/minute via a Python producer with IAM authentication
 	•	Flink SQL computes rolling 5-minute behavioral features per user in real time
 	•	Lambda enriches features, scores every transaction against a SageMaker XGBoost model
 	•	Step Functions routes BLOCK transactions to SNS + DynamoDB, REVIEW to SQS, APPROVE pass-through
@@ -34,7 +34,7 @@ Build audit-compliant data storage for regulatory reporting
 Key Outcomes:
 Fraud detection window reduced from a theoretical 4-hour batch cycle to under 30 seconds
 48,000+ live transactions processed and scored end-to-end
-Scalable serverless architecture using AWS MSK, Kinesis Data Analytics (Flink), Lambda, SageMaker, Step Functions, and Athena
+Scalable serverless architecture using AWS MSK, Kinesis Data Analytics (Flink), Lambda, SageMaker, Step Functions and Athena
 
 Deliverables:
 Working MSK → Flink → Lambda → SageMaker → DynamoDB pipeline
@@ -50,7 +50,7 @@ System Architecture:
 
 
 Prerequisites:
-AWS account with access to MSK, Kinesis Data Analytics, Lambda, SageMaker, DynamoDB, Step Functions, SNS, SQS, Firehose, S3, Athena, and IAM
+AWS account with access to MSK, Kinesis Data Analytics, Lambda, SageMaker, DynamoDB, Step Functions, SNS, SQS, Firehose, S3, Athena and IAM
 Python 3.11+ for the transaction producer and data generation scripts
 confluent-kafka and aws-msk-iam-sasl-signer-python Python libraries
 AWS CLI configured with non-root IAM credentials
@@ -71,7 +71,7 @@ Writes enriched records to transactions-enriched
 Fraud Scoring: AWS Lambda + SageMaker
 Lambda function: fraud-scorer triggered via MSK event source mapping (not Kinesis)
 Looks up account_age_days and previous_fraud_flags per user from CustomerRiskProfiles in DynamoDB
-Invokes a SageMaker real-time inference endpoint (XGBoost, ~0.997 validation AUC)
+Invokes a SageMaker real-time inference endpoint (XGBoost, 0.997 validation AUC)
 Applies decision thresholds and writes results to DynamoDB FraudScores
 Requires VPC Interface Endpoints (Lambda, STS) for the MSK trigger to reach AWS APIs from inside the VPC
 
@@ -129,22 +129,22 @@ python producer.py
 Results
 	•	Reduced fraud detection window from a theoretical 4-hour batch cycle to under 30 seconds
 	•	Processed and scored 48,000+ live transactions end-to-end with clean BLOCK / REVIEW / APPROVE separation (APPROVE avg score 0.0024, REVIEW avg 0.7773, BLOCK avg 0.9476)
-	•	Achieved ~0.997 validation AUC on the trained XGBoost fraud model
+	•	Achieved 0.997 validation AUC on the trained XGBoost fraud model
 	•	Diagnosed and resolved multiple real-world AWS integration issues, including MSK-vs-Kinesis trigger mismatches, VPC connectivity for MSK-triggered Lambda, IAM permission gaps across SageMaker/DynamoDB/Firehose, and Parquet-vs-JSON format mismatches in Athena
 	•	Delivered a serverless, cost-conscious architecture suitable for both portfolio demonstration and as a reference pattern for production-grade fraud detection systems
 
 Cost Estimate:
-Amazon MSK (3 brokers, kafka.m5.large): ~$0.24/hr per broker
-Kinesis Data Analytics Studio: ~$0.44/DPU-hr while running
-Amazon SageMaker Endpoint (ml.m5.large): ~$0.115/hr
+Amazon MSK (3 brokers, kafka.m5.large): $0.24/hr per broker
+Kinesis Data Analytics Studio: $0.44/DPU-hr while running
+Amazon SageMaker Endpoint (ml.m5.large): $0.115/hr
 AWS Lambda: Near free tier at this volume
 AWS Step Functions (Express): $0.00001 per state transition
-Amazon MSK Storage (10 GiB per broker): ~$0.10/GB/month
+Amazon MSK Storage (10 GiB per broker): $0.10/GB/month
 Amazon S3 + Glacier: $0.023/GB (Standard) down to $0.00099/GB (Glacier Deep Archive)
 Amazon DynamoDB: Near free tier at this volume
-Amazon SNS: ~$0.50/month
+Amazon SNS: $0.50/month
 Amazon SQS: Near free tier at this volume
-Amazon Athena: ~$5.00/TB scanned
+Amazon Athena: $5.00/TB scanned
 
 Lessons Learned:
 MSK event source mappings for Lambda run inside the cluster's VPC and require explicit outbound connectivity (via VPC endpoints or NAT Gateway) to reach Lambda and STS APIs — this surfaces as a vague "connection error" rather than a clear networking message
