@@ -46,7 +46,7 @@ Architecture diagram
 README with setup instructions
 
 System Architecture:
-(architecture.png)
+fraud detection.drawio.png
 
 
 Prerequisites:
